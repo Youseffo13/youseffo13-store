@@ -6,7 +6,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: wisdomsky/playit-docker-web:2.0.2
+    image: wisdomsky/playit-docker-web:2.1.0
     restart: on-failure
     volumes:
       - ${APP_DATA_DIR}/data/config:/config
