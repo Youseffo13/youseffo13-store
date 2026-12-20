@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-# Runs before the compose pull/start inside `app-script install`. Preparing the
-# image here means the pull of the other services is followed immediately by
-# loading the local WayDroid-ATV image and starting the stack.
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "${script_dir}/ensure-waydroid-image"
