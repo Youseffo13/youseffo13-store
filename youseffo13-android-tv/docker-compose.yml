@@ -4,7 +4,9 @@ services:
     # (see hooks/ensure-waydroid-image): Docker 29.7.x cannot pull the upstream
     # buildah image due to its SELinux PAX xattrs.
     build:
-      context: ./build
+      # Absolute path: Umbrel runs compose from its own directory, so a
+      # relative context would resolve outside the app folder.
+      context: ${APP_DATA_DIR}/build
       dockerfile: Dockerfile
     privileged: true
     restart: unless-stopped
@@ -106,7 +108,7 @@ services:
         export XDG_RUNTIME_DIR=/pipewire
         export DBUS_SESSION_BUS_ADDRESS=unix:path=/pipewire/bus
         marker=/pipewire/.audio-route-ready
-        rm -f "$marker"
+        rm -f "$$marker"
 
         list_sinks() {
           wpctl status 2>/dev/null | awk '
@@ -127,10 +129,10 @@ services:
 
         apply_route() {
           sink=$(hdmi_sink)
-          [ -n "$sink" ] || return 0
-          wpctl set-default "$sink" >/dev/null 2>&1 || true
-          wpctl set-mute "$sink" 0 >/dev/null 2>&1 || true
-          wpctl set-volume "$sink" 1.0 >/dev/null 2>&1 || true
+          [ -n "$$sink" ] || return 0
+          wpctl set-default "$$sink" >/dev/null 2>&1 || true
+          wpctl set-mute "$$sink" 0 >/dev/null 2>&1 || true
+          wpctl set-volume "$$sink" 1.0 >/dev/null 2>&1 || true
         }
 
         for i in $(seq 1 20); do
@@ -138,7 +140,7 @@ services:
           [ -n "$(hdmi_sink)" ] && break
           sleep 0.5
         done
-        touch "$marker"
+        touch "$$marker"
 
         while :; do
           apply_route
