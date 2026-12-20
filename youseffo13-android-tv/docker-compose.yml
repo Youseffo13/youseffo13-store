@@ -1,6 +1,11 @@
 services:
   server:
-    image: supechicken/waydroid:lineage-23.2
+    # Built from a locally prepared copy of supechicken/waydroid:lineage-23.2
+    # (see hooks/ensure-waydroid-image): Docker 29.7.x cannot pull the upstream
+    # buildah image due to its SELinux PAX xattrs.
+    build:
+      context: ./build
+      dockerfile: Dockerfile
     privileged: true
     restart: unless-stopped
     stdin_open: true

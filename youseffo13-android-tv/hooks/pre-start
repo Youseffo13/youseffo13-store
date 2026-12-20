@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Make sure the locally repacked WayDroid-ATV image is present even if Docker
+# image cleanup removed it between install and start.
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"${script_dir}/ensure-waydroid-image" || true
+
 # Android TV (WayDroid-ATV) needs binder, dm_mod and loop from the host
 # kernel. Load the modules when they are available, then make sure binderfs
 # is mounted before the container starts.
