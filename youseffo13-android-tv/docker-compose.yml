@@ -1,0 +1,151 @@
+services:
+  server:
+    image: supechicken/waydroid:lineage-23.2
+    privileged: true
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    shm_size: 2gb
+    stop_grace_period: 30s
+    depends_on:
+      display:
+        condition: service_healthy
+      audio:
+        condition: service_healthy
+      audio-route:
+        condition: service_healthy
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+      - ${APP_DATA_DIR}/data/wayland:/run/xdg
+      - ${APP_DATA_DIR}/data/pulse/pulse:/run/xdg/pulse
+      - /dev/binderfs:/dev/binderfs
+    ports:
+      - "5555:5555"
+    command:
+      - ro.hardware.hwcomposer=waydroid
+      - ro.boot.redroid_fps=60
+
+  display:
+    image: vshyba/playdash:latest
+    user: "0:0"
+    # Needs DRM master and /dev/input (keyboard/mouse/USB remote, hotplug).
+    privileged: true
+    restart: unless-stopped
+    entrypoint:
+      - /bin/bash
+      - -c
+    command:
+      - |
+        unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY
+        rm -f /run/xdg/wayland-* 2>/dev/null || true
+        exec /usr/bin/cage -m last -- /bin/bash -c '
+          for i in $(seq 1 100); do
+            [ -S /run/xdg/wayland-0 ] && break
+            sleep 0.1
+          done
+          chmod 0777 /run/xdg/wayland-0 2>/dev/null || true
+          exec sleep infinity
+        '
+    environment:
+      XDG_RUNTIME_DIR: /run/xdg
+      LIBSEAT_BACKEND: builtin
+      # Keep libseat from trying to open/control a host VT inside the container.
+      SEATD_VTBOUND: "0"
+    volumes:
+      - ${APP_DATA_DIR}/data/wayland:/run/xdg
+      - /run/udev:/run/udev:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test -S /run/xdg/wayland-0 && [ "$(stat -c %a /run/xdg/wayland-0)" = "777" ]'
+      interval: 5s
+      timeout: 3s
+      retries: 18
+      start_period: 5s
+
+  audio:
+    image: wgraj/pipewire:latest
+    restart: unless-stopped
+    environment:
+      ENABLE_PULSE: "1"
+      PUID: "1000"
+      PGID: "1000"
+    cap_add:
+      - SYS_NICE
+      - IPC_LOCK
+    devices:
+      - /dev/snd:/dev/snd
+    volumes:
+      - ${APP_DATA_DIR}/data/pulse:/pipewire
+      - /run/udev:/run/udev:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test -S /pipewire/pulse/native'
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  audio-route:
+    image: wgraj/pipewire:latest
+    restart: unless-stopped
+    depends_on:
+      audio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/bash
+      - -c
+    command:
+      - |
+        export XDG_RUNTIME_DIR=/pipewire
+        export DBUS_SESSION_BUS_ADDRESS=unix:path=/pipewire/bus
+        marker=/pipewire/.audio-route-ready
+        rm -f "$marker"
+
+        list_sinks() {
+          wpctl status 2>/dev/null | awk '
+            /Sinks:/ {insink=1; next}
+            /Sources:|Filters:|Streams:|Clients:|Devices:|Video/ {insink=0}
+            insink && match($0, /[0-9]+\./) {
+              id = substr($0, RSTART, RLENGTH-1)
+              name = substr($0, RSTART+RLENGTH)
+              gsub(/^[ \t]+/, "", name)
+              sub(/[ \t]*\[.*$/, "", name)
+              print id "\t" name
+            }'
+        }
+
+        hdmi_sink() {
+          list_sinks | grep -iE 'hdmi|displayport' | head -n 1 | cut -f1
+        }
+
+        apply_route() {
+          sink=$(hdmi_sink)
+          [ -n "$sink" ] || return 0
+          wpctl set-default "$sink" >/dev/null 2>&1 || true
+          wpctl set-mute "$sink" 0 >/dev/null 2>&1 || true
+          wpctl set-volume "$sink" 1.0 >/dev/null 2>&1 || true
+        }
+
+        for i in $(seq 1 20); do
+          apply_route
+          [ -n "$(hdmi_sink)" ] && break
+          sleep 0.5
+        done
+        touch "$marker"
+
+        while :; do
+          apply_route
+          sleep 5
+        done
+    volumes:
+      - ${APP_DATA_DIR}/data/pulse:/pipewire
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test -f /pipewire/.audio-route-ready'
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s

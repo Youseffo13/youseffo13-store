@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: youseffo13-android-tv
+name: Android TV
+tagline: Android TV (LineageOS 23.2) directly on your TV over HDMI.
+icon: https://avatars.githubusercontent.com/u/96950652?v=4
+category: media
+version: "23.2"
+port: 5555
+description: >-
+  True Android TV 16 (LineageOS 23.2) by WayDroid-ATV, with GApps, Widevine L3 and VA-API acceleration. Plug the umbrelOS machine into a TV over HDMI (the most recently connected display is used; if you connect the TV after starting the app, restart the app) and control it with a USB keyboard/mouse or a 2.4 GHz USB remote receiver. Audio is routed to the HDMI output through PipeWire. This app is x86_64 (amd64) only and boots to a fullscreen Android TV interface in roughly 30-60 seconds.
+
+  Requires binderfs / the binder_linux module plus dm_mod and loop on the umbrelOS host. If the TV stays black, check the app logs and whether your kernel exposes /proc/filesystems binder.
+
+  ADB is still available on port 5555 for installing APKs (adb connect <umbrel-ip>:5555, then adb install app.apk). The ADB port is unauthenticated: do not expose it to the internet. Android data is stored in the app data folder.
+developer: WayDroid-ATV
+website: https://github.com/WayDroid-ATV/waydroid-docker-builds
+dependencies: []
+permissions:
+  - GPU
+repo: https://github.com/WayDroid-ATV/waydroid-docker-builds
+support: https://github.com/WayDroid-ATV/waydroid-docker-builds/issues
+gallery:
+  - https://raw.githubusercontent.com/WayDroid-ATV/waydroid-androidtv-builds/main/screenshots/homescreen.png
+  - https://raw.githubusercontent.com/WayDroid-ATV/waydroid-androidtv-builds/main/screenshots/settings-ui.png
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Youseffo13
+submission: N/A

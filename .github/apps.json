@@ -4,5 +4,8 @@
   },
   "youseffo13-playit": {
     "service": "server"
+  },
+  "youseffo13-android-tv": {
+    "service": "server"
   }
 }
