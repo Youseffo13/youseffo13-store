@@ -1,0 +1,19 @@
+manifestVersion: 1
+id: youseffo13-atv-probe
+name: ATV Probe
+tagline: Temporary diagnostic app for Android TV setup.
+icon: https://avatars.githubusercontent.com/u/96950652?v=4
+category: media
+version: "1.0.0"
+port: 5556
+description: >-
+  Temporary diagnostic app used to inspect host binder devices and privileges.
+developer: Youseffo13
+website: https://github.com/Youseffo13/youseffo13-store
+submitter: Youseffo13
+submission: N/A
+gallery:
+  - https://avatars.githubusercontent.com/u/96950652?v=4
+path: ""
+defaultUsername: ""
+defaultPassword: ""
