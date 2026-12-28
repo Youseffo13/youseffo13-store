@@ -30,6 +30,8 @@ services:
       - /dev/binder:/dev/binder
       - /dev/hwbinder:/dev/hwbinder
       - /dev/vndbinder:/dev/vndbinder
+      # waydroid-init in Docker mode reads DNS servers from here.
+      - /etc/resolv.conf:/dev/.docker/resolv.conf:ro
     ports:
       - "5555:5555"
     command:

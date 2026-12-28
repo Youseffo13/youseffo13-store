@@ -11,13 +11,19 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app_data_dir="${APP_DATA_DIR:-$(cd "$script_dir/.." && pwd)}"
 target_image="youseffo13-android-tv-server:latest"
 base_image="youseffo13-waydroid-atv-base:lineage-23.2"
+patch_label="org.youseffo13.androidtv.dockerfix"
 
 if [ "$(uname -m)" != "x86_64" ]; then
   echo "android-tv: WayDroid-ATV requires an x86_64 (amd64) host, found $(uname -m)." >&2
   exit 1
 fi
 
-if docker image inspect "$target_image" >/dev/null 2>&1; then
+image_patched() {
+  docker image inspect "$1" >/dev/null 2>&1 || return 1
+  [ "$(docker image inspect -f "{{ index .Config.Labels \"$patch_label\" }}" "$1" 2>/dev/null)" = "1" ]
+}
+
+if image_patched "$target_image"; then
   # Umbrel may clean the unreferenced base image; compose up --build still
   # needs it because build/Dockerfile FROMs it.
   if ! docker image inspect "$base_image" >/dev/null 2>&1; then
@@ -25,7 +31,7 @@ if docker image inspect "$target_image" >/dev/null 2>&1; then
   fi
   exit 0
 fi
-if docker image inspect "$base_image" >/dev/null 2>&1; then
+if image_patched "$base_image"; then
   docker tag "$base_image" "$target_image" >/dev/null 2>&1 || true
   exit 0
 fi
