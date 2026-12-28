@@ -43,6 +43,27 @@ chmod 0755 "$data_root/wayland" 2>/dev/null || true
 chown 1000:1000 "$data_root/pulse" "$data_root/pulse/pulse" 2>/dev/null || true
 chmod 0700 "$data_root/pulse" "$data_root/pulse/pulse" 2>/dev/null || true
 
+if [ ! -f "$data_root/nginx.conf" ]; then
+  cat > "$data_root/nginx.conf" <<'CONF'
+server {
+    listen 127.0.0.1:8880;
+    server_name _;
+    client_max_body_size 0;
+    location / {
+        proxy_pass https://127.0.0.1:47990;
+        proxy_ssl_verify off;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_buffering off;
+    }
+}
+CONF
+  chmod 0644 "$data_root/nginx.conf" 2>/dev/null || true
+fi
+
 # Sunshine runs as uid/gid 1001 (user "lizard") inside the official image.
 chown -R 1001:1001 "$data_root/sunshine" 2>/dev/null || true
 if [ ! -f "$data_root/sunshine/sunshine.conf" ]; then
