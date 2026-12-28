@@ -1,5 +1,0 @@
-services:
-  server:
-    image: alpine:3.20
-    restart: unless-stopped
-    command: ["sleep", "infinity"]

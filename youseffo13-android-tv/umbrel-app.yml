@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: youseffo13-android-tv
+name: Android TV
+tagline: Android TV (LineageOS 23.2) directly on your TV over HDMI, plus Sunshine streaming.
+icon: https://avatars.githubusercontent.com/u/96950652?v=4
+category: media
+version: "23.2"
+port: 47990
+requiresHttps: true
+description: >-
+  True Android TV 16 (LineageOS 23.2) by WayDroid-ATV, with GApps, Widevine L3 and VA-API acceleration. Plug the umbrelOS machine into a TV over HDMI (the most recently connected display is used; if you connect the TV after starting the app, restart the app) and control it with a USB keyboard/mouse or a 2.4 GHz USB remote receiver. Audio is routed to the HDMI output through PipeWire. If no display is connected, Android TV runs on a headless output so it can still be streamed. This app is x86_64 (amd64) only and boots to a fullscreen Android TV interface in roughly 30-60 seconds.
+
+  The app also includes Sunshine, the Moonlight game streaming host. Open the Sunshine web UI on https://umbrel.local:47990 to create the login and pair Moonlight, then connect Moonlight to the umbrelOS IP (192.168.1.136). Moonlight streams and controls the same Android TV screen.
+
+  The host kernel's binder_linux module is loaded automatically by the app's start hook (the kernel has no binderfs, so the legacy binder devices are used). ADB is available on port 5555 for installing APKs (adb connect <umbrel-ip>:5555, then adb install app.apk). The ADB port is unauthenticated: do not expose it to the internet. Android data is stored in the app data folder.
+developer: WayDroid-ATV
+website: https://github.com/WayDroid-ATV/waydroid-docker-builds
+dependencies: []
+permissions:
+  - GPU
+repo: https://github.com/WayDroid-ATV/waydroid-docker-builds
+support: https://github.com/WayDroid-ATV/waydroid-docker-builds/issues
+gallery:
+  - https://raw.githubusercontent.com/WayDroid-ATV/waydroid-androidtv-builds/main/screenshots/homescreen.png
+  - https://raw.githubusercontent.com/WayDroid-ATV/waydroid-androidtv-builds/main/screenshots/settings-ui.png
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: Youseffo13
+submission: N/A

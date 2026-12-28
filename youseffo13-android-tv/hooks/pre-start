@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Make sure the locally repacked WayDroid-ATV image is present even if Docker
+# image cleanup removed it between install and start.
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"${script_dir}/ensure-waydroid-image" || true
+
+# Android TV (WayDroid-ATV) needs the binder driver from the host kernel.
+# umbrelOS ships binder_linux.ko but does not load it at boot, and its kernel
+# is built without binderfs (CONFIG_ANDROID_BINDERFS is not set). Load the
+# module with the legacy misc devices binder/hwbinder/vndbinder instead.
+if [ ! -c /dev/hwbinder ]; then
+  modprobe -q binder_linux devices="binder,hwbinder,vndbinder" 2>/dev/null || true
+fi
+if [ ! -c /dev/hwbinder ]; then
+  # The module may be loaded with its default single "binder" device.
+  modprobe -q -r binder_linux 2>/dev/null || true
+  modprobe -q binder_linux devices="binder,hwbinder,vndbinder" 2>/dev/null || true
+fi
+for module in dm_mod loop uinput; do
+  modprobe -q "$module" 2>/dev/null || true
+done
+
+# Waydroid runs as root, Sunshine runs as uid 1001 in the official image.
+chmod 0666 /dev/binder /dev/hwbinder /dev/vndbinder 2>/dev/null || true
+chmod 0666 /dev/uinput /dev/uhid 2>/dev/null || true
+
+if [ ! -c /dev/binder ]; then
+  echo "android-tv: binder device not available; Android TV cannot start." >&2
+fi
+
+# Runtime sockets are shared between containers through app data:
+#   wayland/      -> DRM compositor (cage) socket, mounted at /run/xdg
+#   pulse/        -> PipeWire runtime dir, mounted at /pipewire
+#   pulse/pulse/  -> its PulseAudio socket dir, mounted at /run/xdg/pulse
+data_root="${APP_DATA_ROOT:-${APP_DATA_DIR}/data}"
+mkdir -p "$data_root/wayland" "$data_root/pulse" "$data_root/sunshine"
+find "$data_root/wayland" -mindepth 1 -delete 2>/dev/null || true
+find "$data_root/pulse" -mindepth 1 -delete 2>/dev/null || true
+mkdir -p "$data_root/pulse/pulse"
+chmod 0755 "$data_root/wayland" 2>/dev/null || true
+chown 1000:1000 "$data_root/pulse" "$data_root/pulse/pulse" 2>/dev/null || true
+chmod 0700 "$data_root/pulse" "$data_root/pulse/pulse" 2>/dev/null || true
+
+# Sunshine runs as uid/gid 1001 (user "lizard") inside the official image.
+chown -R 1001:1001 "$data_root/sunshine" 2>/dev/null || true
+if [ ! -f "$data_root/sunshine/sunshine.conf" ]; then
+  cat > "$data_root/sunshine/sunshine.conf" <<'CONF'
+capture = wlr
+encoder = vaapi
+stream_audio = enabled
+CONF
+  chown 1001:1001 "$data_root/sunshine/sunshine.conf" 2>/dev/null || true
+fi
